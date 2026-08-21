@@ -1,7 +1,6 @@
 import { getStoredApiData } from './localApiStorage';
 
 const API_URL = 'https://sos-api-c6f1.onrender.com';
-//const API_URL = 'http://localhost:5055';
 
 export type Phone = {
   number: string;
