@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -11,6 +12,10 @@ import {
   Phone,
   getAllCountriesPhones,
 } from '@/services/countryPhonesService';
+import { useLocation } from '@/contexts/location-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import CountryFlag from "react-native-country-flag";
 
 type DataSource = 'local' | 'api' | 'expired-local';
 
@@ -20,6 +25,7 @@ export default function PhonesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<DataSource | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const { countryCode, countryName } = useLocation();
 
   async function loadPhones() {
     try {
@@ -108,6 +114,10 @@ export default function PhonesScreen() {
                 {new Date(updatedAt).toLocaleString('pt-BR')}
               </Text>
             )}
+            <Text style={styles.countryText}>
+              <CountryFlag isoCode={String(countryCode)} style={styles.countryFlag} size={22} />  {countryName} 
+            </Text>
+            
             <Pressable
               style={styles.button}
               onPress={loadPhones}
@@ -118,45 +128,55 @@ export default function PhonesScreen() {
             </Pressable>
           </View>
         }
-        renderItem={({ item }) => (
-          <View style={[
+        renderItem={({ item }) => 
+        (item.countryIso2Code === countryCode) ?
+          (<Pressable style={({ pressed }) => [
             styles.card,
             item.category === 'Firemen' && styles.firemanCard,
             item.category === 'Police' && styles.policeCard,
             item.category === 'Health' && styles.healthCard,
-          ]}>
-            <Text style={[
-              styles.phoneNumber,
-              (item.category === 'Firemen' || item.category === 'Police') && styles.colorMainText,
-            ]}>
-              {item.number}
-            </Text>
-            <Text style={[
-              styles.category,
-              (item.category === 'Firemen' || item.category === 'Police') && styles.colorAuxText,
-            ]}>
-              {item.category}
-            </Text>
-            <Text style={[
-              styles.countryName,
-              (item.category === 'Firemen' || item.category === 'Police') && styles.colorMainText,
-            ]}>
-              {item.countryName}
-            </Text>
-            <Text style={[
-              styles.countryCode,
-              (item.category === 'Firemen' || item.category === 'Police') && styles.colorAuxText,
-            ]}>
-              ISO2: {item.countryIso2Code}
-            </Text>
-            <Text style={[
-              styles.countryCode,
-              (item.category === 'Firemen' || item.category === 'Police') && styles.colorAuxText,
-            ]}>
-              ISO3: {item.countryIso3Code}
-            </Text>
-          </View>
-        )}
+            {
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]} onPress={() => Linking.openURL(`tel:${item.number}`)}>
+            <>
+              <Text style={[
+                styles.category,
+                (item.category === 'Firemen' || item.category === 'Police') && styles.colorMainText,
+              ]}>
+                {item.category}
+              </Text>
+              <Text style={[
+                styles.phoneNumber,
+                (item.category === 'Firemen' || item.category === 'Police') && styles.colorMainText,
+              ]}>
+                {
+                  (item.category === 'Firemen') ?
+                    <MaterialIcons name="phone-forwarded" style={styles.phoneIcon} size={26} color="darkred" /> :
+                  (item.category === 'Health') ?
+                    <MaterialIcons name="phone-forwarded" style={styles.phoneIcon} size={26} color="green" /> :
+                  <MaterialIcons name="phone-forwarded" style={styles.phoneIcon} size={26} color="darkblue" />
+                } {item.number}
+              </Text>
+              <Text style={[
+                styles.clickText,
+                (item.category === 'Firemen' || item.category === 'Police') && styles.colorAuxText,
+              ]}>
+                Click on this card to make the call
+              </Text>
+            </>
+
+            {
+              (item.category === 'Firemen') ?
+                <MaterialIcons name="local-fire-department" style={styles.categoryIcon} size={160} color="darkred" /> :
+              (item.category === 'Health') ?
+                <MaterialCommunityIcons name="hospital-box" style={styles.categoryIcon} size={160} color="green" /> :
+              <MaterialCommunityIcons name="police-badge" style={styles.categoryIcon} size={160} color="darkblue" />
+            }
+          </Pressable>
+          ) : (<></>)
+        }
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             Nenhum telefone encontrado.
@@ -213,29 +233,53 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: {
+    display: 'flex',
+    width: '100%',
     backgroundColor: '#eeeeee',
     borderRadius: 8,
     marginBottom: 20,
     padding: 16,
+    overflow: 'hidden'
+  },
+  categoryIcon: {
+    position: 'absolute',
+    right: '0%',
+    top: '-10%',
+    alignSelf: 'flex-end',
+    opacity: 0.15
+  },
+  clickText: {
+    width: '50%',
+    marginLeft: 10
   },
   phoneNumber: {
-    fontSize: 24,
+    display: 'flex',
+    fontSize: 35,
     fontWeight: '700',
     marginBottom: 4,
+    marginLeft: 4,
+  },
+  phoneIcon: {
+    opacity: 0.4
   },
   category: {
-    fontSize: 15,
-    color: '#666666',
+    fontSize: 20,
     marginBottom: 12,
+    fontWeight: 'bold'
   },
-  countryName: {
-    fontSize: 18,
+  countryText: {
+    color: 'white',
+    fontSize: 30,
     fontWeight: 'bold',
-    marginBottom: 4,
   },
   countryCode: {
     color: '#666666',
     marginTop: 2,
+  },
+  countryFlag: {
+    display: 'flex',
+    margin: 100,
+    borderRadius: 5,
   },
   emptyText: {
     color: '#666666',
